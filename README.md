@@ -1,116 +1,118 @@
 # CyberGuard — Vulnerability Management Platform
 
-CyberGuard is a portfolio-grade defensive security application for recording assets, importing authorized scanner results, prioritizing vulnerabilities, tracking remediation, and producing reports.
+CyberGuard is an authenticated defensive security workspace for recording authorized assets, importing scanner reports, prioritizing findings, tracking remediation, and exporting reports.
 
-## What is implemented
-- FastAPI REST backend with SQLite persistence (no external database required for local setup).
-- Asset inventory with an explicit authorization confirmation field.
-- Findings lifecycle: Open, In Progress, Fixed, Accepted.
-- CVSS v3.1 base-score calculator for the common metric combinations used in this project.
-- Import adapters for:
-  - Nmap XML (`-oX` output)
-  - OWASP ZAP JSON report (traditional JSON report structure)
-  - Trivy JSON vulnerability report
-- Dashboard summary, severity breakdown, filtering, and CSV export.
-- React + Vite dashboard with asset and finding management, import panel, CVSS calculator, and report export.
-- Demo seed data and API documentation through Swagger UI.
+## Features
+- React + Vite dashboard and FastAPI REST API.
+- PostgreSQL on Render; SQLite fallback for local development.
+- JWT sign-in, Argon2 password hashing, and role-based access (admin, analyst, viewer).
+- One-time first-administrator bootstrap protected by a server-side secret.
+- Asset inventory with explicit authorization confirmation.
+- Finding lifecycle: Open, In Progress, Fixed, Accepted.
+- Import adapters for Nmap XML, OWASP ZAP JSON, and Trivy JSON (imports only; no scanning).
+- CVSS v3.1 base-score calculator, dashboard, and authenticated CSV/JSON exports.
+- Upload limit of 10 MB and maximum 5,000 findings per import.
 
-## Important safety boundary
-Use CyberGuard only for systems you own or have explicit written permission to assess, or for intentionally vulnerable local labs. The application imports scan files; it does not launch scans or automatically probe targets. Do not scan public or third-party systems without authorization.
+## Security boundary
+Use this platform only for systems you own or have explicit permission to assess, or intentionally vulnerable local labs. CyberGuard manages imported reports; it does not launch scans or probe targets. Do not upload reports containing sensitive data to a publicly accessible deployment. This project is a learning/portfolio MVP, not a certified vulnerability management product.
 
-## Requirements
-- Python 3.10+
-- Node.js 20+
-- npm
+## Local development
+Requirements: Python 3.10+, Node.js 20+.
 
-## Run locally (Windows PowerShell)
-
-Terminal 1 — backend:
+Backend (PowerShell):
 ```powershell
 cd backend
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+$env:JWT_SECRET_KEY = "replace-with-a-random-secret-at-least-32-characters"
+$env:BOOTSTRAP_ADMIN_TOKEN = "replace-with-a-separate-random-token-at-least-20-characters"
 uvicorn app.main:app --reload
 ```
-If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate again.
 
-Terminal 2 — frontend:
+Frontend (second terminal):
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open:
-- Frontend: http://localhost:5173
-- API docs: http://127.0.0.1:8000/docs
+Open http://localhost:5173. On first launch choose **First-time setup? Create administrator**, enter the bootstrap token from the backend environment, and create an account with a password of at least 12 characters. Then sign in. The bootstrap endpoint automatically closes after the first account exists. Keep both secrets private.
 
-The frontend proxies `/api` to the backend. For a different backend address, create `frontend/.env` with `VITE_API_URL=http://127.0.0.1:8000`.
+## Render deployment
+
+### Backend Web Service
+- Root directory: `backend`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+
+Set these backend environment variables in Render:
+- `DATABASE_URL`: Internal Database URL from your Render PostgreSQL instance. Use the internal URL when the database and web service are in the same Render region.
+- `JWT_SECRET_KEY`: a newly generated random secret with at least 32 characters.
+- `BOOTSTRAP_ADMIN_TOKEN`: a different newly generated random token with at least 20 characters.
+- `FRONTEND_ORIGIN`: `https://cyberguard-frontend-h41j.onrender.com`
+
+Generate secrets locally with Python:
+```powershell
+py -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+Run it separately for each secret. Do not paste secrets into GitHub, source code, screenshots, or chat. Set the actual values only in Render's Environment page.
+
+### Frontend Static Site
+- Root directory: `frontend`
+- Build command: `yarn install && yarn build`
+- Publish directory: `dist`
+- Optional environment variable `VITE_API_URL`: `https://cyberguard-backend-k52t.onrender.com`
+
+Create a Render PostgreSQL database first, then copy its **Internal Database URL** into the backend `DATABASE_URL`. Deploy the backend after setting all four environment variables. Deploy the frontend after backend deployment succeeds. The first administrator is created once from the sign-in screen using `BOOTSTRAP_ADMIN_TOKEN`.
+
+## Roles
+- **admin**: read/write all workspace data, delete findings, create users, and activate/deactivate accounts.
+- **analyst**: view data, register authorized assets, create/update findings, and import reports.
+- **viewer**: read-only access.
+
+An administrator can create additional users through `POST /api/users` in Swagger UI at `/docs` after signing in with a bearer token. Passwords must be at least 12 characters. The API returns no password hashes.
+
+## API overview
+- Public: `GET /api/health`, `POST /api/auth/bootstrap` (only before the first account), `POST /api/auth/login`
+- Authenticated: `GET /api/auth/me`, dashboard, assets, findings, CVSS, imports, and reports
+- Admin only: `GET/POST /api/users`, `PATCH /api/users/{id}/active`
+- Analyst/admin: create assets, create/update findings, import scanner reports
+- Admin only: delete findings
 
 ## Import formats
-- Nmap: export XML, commonly with `nmap -oX scan.xml <authorized-lab-host>`.
-- OWASP ZAP: export a JSON report from the ZAP reporting add-on.
-- Trivy: save a JSON report, e.g. `trivy image --format json --output trivy.json <authorized-image>`.
-Import files through the dashboard. Validate scanner version and report schema if a vendor changes its output format.
+- Nmap XML export
+- OWASP ZAP traditional JSON report
+- Trivy JSON report
+
+Always review imported records before treating them as confirmed vulnerabilities. Parser behavior may need updates if upstream report schemas change.
 
 ## CVSS note
-The built-in calculator implements CVSS v3.1 base metrics for typical valid vectors and is intended as a learning/triage aid. Confirm scores with the official FIRST CVSS calculator before publishing formal risk ratings. Environmental and temporal metrics are not included.
+The built-in calculator implements CVSS v3.1 base metrics for common valid vectors. It excludes temporal and environmental metrics. Verify formal risk ratings with the official FIRST CVSS calculator.
 
 ## Project structure
 ```text
 CyberGuard/
-  backend/
-    app/
-      main.py
-      database.py
-      models.py
-      schemas.py
-      scoring.py
-      parsers.py
-    requirements.txt
-  frontend/
-    index.html
-    package.json
-    vite.config.js
-    src/
-      main.jsx
-      App.jsx
-      api.js
-      styles.css
-  docs/
-    CYBERGUARD_PROJECT_GUIDE.pdf
+  backend/app/
+    main.py
+    database.py
+    models.py
+    schemas.py
+    parsers.py
+    scoring.py
+  backend/requirements.txt
+  frontend/src/
+    App.jsx
+    api.js
+    styles.css
   README.md
 ```
 
-## API overview
-- `GET /api/health`
-- `GET /api/dashboard`
-- `GET /api/assets`
-- `POST /api/assets`
-- `GET /api/findings`
-- `POST /api/findings`
-- `PATCH /api/findings/{id}`
-- `DELETE /api/findings/{id}`
-- `POST /api/import/{scanner}` where scanner is `nmap`, `zap`, or `trivy`
-- `GET /api/reports/findings.csv`
-- `GET /api/reports/summary.json`
+## Production limitations and next hardening steps
+- Configure a managed PostgreSQL database and take regular backups.
+- Add Alembic migrations before changing existing production table structures.
+- Add automated API, parser, and frontend tests before treating the service as production-ready.
+- Add audit logging, rate limiting, password reset, account invitation expiry, and security monitoring.
+- Configure a custom domain and stricter deployment policies if exposing the service beyond a private portfolio demo.
 
-## Suggested demo sequence
-1. Add an asset representing a local lab or your own test application.
-2. Confirm that you are authorized to assess it.
-3. Import a sample scanner report or add a finding manually.
-4. Review severity and CVSS vector, then update remediation status.
-5. Export a CSV report.
-6. Explain the architecture, parser adapters, scoring logic, and safety boundary in your README/LinkedIn post.
-
-## Roadmap (future enhancements)
-- Authentication, role-based access control, and audit log.
-- PostgreSQL migration and Alembic migrations.
-- Background import jobs and large-file limits.
-- More robust scanner schema-version adapters and parser tests.
-- CVSS v4.0, environmental scoring, CWE/CVE enrichment.
-- Notification integrations and scheduled authorized assessments.
-- Signed PDF reports and multi-tenant deployment hardening.
-
-This is a learning/portfolio MVP, not a certified vulnerability scanner or a substitute for professional security review.
+Do not use real customer, employer, or third-party vulnerability data in this portfolio deployment.
