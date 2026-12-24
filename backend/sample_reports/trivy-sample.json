@@ -1,0 +1,22 @@
+{
+  "Results": [
+    {
+      "Target": "demo-app:latest",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-0000",
+          "PkgName": "demo-library",
+          "InstalledVersion": "1.0.0",
+          "FixedVersion": "1.0.2",
+          "Severity": "HIGH",
+          "Description": "Illustrative sample only; not a real vulnerability advisory.",
+          "CVSS": {
+            "nvd": {
+              "V3Score": 8.1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

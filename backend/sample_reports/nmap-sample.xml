@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<nmaprun>
+ <host><address addr="127.0.0.1" addrtype="ipv4"/>
+  <ports>
+   <port protocol="tcp" portid="3000"><state state="open"/><service name="http"/></port>
+   <port protocol="tcp" portid="8080"><state state="open"/><service name="http-proxy"/></port>
+  </ports>
+ </host>
+</nmaprun>
