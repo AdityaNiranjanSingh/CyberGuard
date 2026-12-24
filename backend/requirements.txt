@@ -3,3 +3,6 @@ uvicorn[standard]==0.34.0
 sqlalchemy==2.0.38
 python-multipart==0.0.20
 defusedxml==0.7.1
+psycopg[binary]==3.2.6
+PyJWT==2.10.1
+pwdlib[argon2]==0.2.1
