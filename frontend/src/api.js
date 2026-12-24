@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || ''
+const BASE = import.meta.env.VITE_API_URL || 'https://cyberguard-backend-k52t.onrender.com'
 async function request(path, options={}) {
   const res = await fetch(`${BASE}/api${path}`, options)
   if (!res.ok) {
