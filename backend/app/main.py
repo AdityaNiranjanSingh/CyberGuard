@@ -14,8 +14,17 @@ from .scoring import calculate_cvss, severity_for
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="CyberGuard API", version="1.0.0",
               description="Defensive vulnerability management for authorized assets.")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],
-                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://cyberguard-frontend-h41j.onrender.com",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 VALID_STATUSES = {"Open", "In Progress", "Fixed", "Accepted"}
 VALID_SEVERITIES = {"None", "Low", "Medium", "High", "Critical"}
