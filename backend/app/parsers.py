@@ -42,7 +42,7 @@ def parse_zap_json(raw: bytes):
             desc = alert.get("desc", "")
             url = sample.get("uri", "")
             out.append(_finding(
-                alert.get("name", "ZAP alert"),
+                alert.get("name") or alert.get("alert") or "ZAP alert",
                 f"{desc}\nExample URL: {url}\nEvidence: {sample.get('evidence','')}",
                 risk, remediation=alert.get("solution", ""), source="OWASP ZAP"
             ))
