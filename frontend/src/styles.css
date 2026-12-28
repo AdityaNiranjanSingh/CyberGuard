@@ -13,3 +13,5 @@
 .auth-toggle{display:block;width:100%;margin-top:14px;background:transparent;border:0;color:#62d9bb;font-size:11px}
 .user-chip{font-size:10px;color:#9aacc0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:700px){.auth-card{padding:22px}.user-chip{display:none}}
+
+.delete-btn{padding:7px 10px;border:1px solid #633b43;border-radius:7px;background:#321f2a;color:#ff9aa6;font-size:10px;font-weight:600;cursor:pointer}.delete-btn:hover{background:#482630;border-color:#a34b5a}.delete-btn:disabled{opacity:.35;cursor:not-allowed}
