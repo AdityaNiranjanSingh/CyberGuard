@@ -34,7 +34,7 @@ class Finding(Base):
     title: Mapped[str] = mapped_column(String(220), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
     severity: Mapped[str] = mapped_column(String(20), default="Medium")
-    cvss_score: Mapped[float] = mapped_column(Float, default=0.0)
+    cvss_score: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     cvss_vector: Mapped[str] = mapped_column(String(180), default="")
     status: Mapped[str] = mapped_column(String(30), default="Open")
     source: Mapped[str] = mapped_column(String(40), default="Manual")
