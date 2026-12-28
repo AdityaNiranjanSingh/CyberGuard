@@ -33,7 +33,7 @@ class FindingCreate(BaseModel):
     title: str = Field(min_length=3, max_length=220)
     description: str = Field(default="", max_length=5000)
     severity: str = Field(default="Medium", pattern="^(None|Low|Medium|High|Critical)$")
-    cvss_score: float = Field(default=0, ge=0, le=10)
+    cvss_score: Optional[float] = Field(default=None, ge=0, le=10)
     cvss_vector: str = Field(default="", max_length=180)
     status: str = Field(default="Open", pattern="^(Open|In Progress|Fixed|Accepted)$")
     source: str = Field(default="Manual", max_length=40)
