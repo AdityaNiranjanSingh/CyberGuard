@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 import jwt
 from pwdlib import PasswordHash
 from .database import Base, engine, get_db
@@ -16,6 +16,22 @@ from .parsers import parse_nmap_xml, parse_zap_json, parse_trivy_json
 from .scoring import calculate_cvss, severity_for
 
 Base.metadata.create_all(bind=engine)
+
+# Existing PostgreSQL deployments need this migration because create_all()
+# does not alter columns on tables that already exist.
+if engine.dialect.name == "postgresql":
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE findings ALTER COLUMN cvss_score DROP NOT NULL"))
+        # Older importer versions stored placeholder values where no CVSS
+        # score was supplied by the scanner. Clear only known placeholders.
+        connection.execute(text(
+            "UPDATE findings SET cvss_score = NULL "
+            "WHERE source IN ('Nmap', 'OWASP ZAP')"
+        ))
+        connection.execute(text(
+            "UPDATE findings SET cvss_score = NULL "
+            "WHERE source = 'Trivy' AND cvss_score = 0"
+        ))
 app = FastAPI(title="CyberGuard API", version="2.0.0",
               description="Authenticated defensive vulnerability management for authorized assets.")
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "https://cyberguard-frontend-h41j.onrender.com")
