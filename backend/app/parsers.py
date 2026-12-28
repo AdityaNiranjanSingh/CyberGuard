@@ -2,10 +2,11 @@
 import json
 from defusedxml import ElementTree as ET
 
-def _finding(title, description="", severity="Medium", score=0.0, cve="", remediation="", source="Imported"):
+def _finding(title, description="", severity="Medium", score=None, cve="", remediation="", source="Imported"):
     return dict(title=str(title)[:220], description=str(description)[:5000],
-                severity=severity, cvss_score=float(score or 0), cve=str(cve or "")[:50],
-                remediation=str(remediation or "")[:5000], source=source, status="Open")
+                severity=severity, cvss_score=float(score) if score is not None else None,
+                cve=str(cve or "")[:50], remediation=str(remediation or "")[:5000],
+                source=source, status="Open")
 
 def parse_nmap_xml(raw: bytes):
     root = ET.fromstring(raw)
@@ -23,7 +24,7 @@ def parse_nmap_xml(raw: bytes):
                 out.append(_finding(
                     f"Open port {pid}/{proto} on {host_label}",
                     f"Nmap reported an open {svc} service on {host_label}. Review whether this service is required, restrict network exposure, and verify patching and authentication.",
-                    "Medium", 5.3, source="Nmap"
+                    "Medium", source="Nmap"
                 ))
     return out
 
@@ -36,7 +37,6 @@ def parse_zap_json(raw: bytes):
             risk = str(alert.get("riskdesc", "Medium")).split()[0].title()
             if risk not in ("Informational", "Low", "Medium", "High"):
                 risk = "Medium"
-            score = {"Informational": 0, "Low": 3.1, "Medium": 5.3, "High": 8.0}[risk]
             instances = alert.get("instances", [])
             sample = instances[0] if instances else {}
             desc = alert.get("desc", "")
@@ -44,7 +44,7 @@ def parse_zap_json(raw: bytes):
             out.append(_finding(
                 alert.get("name", "ZAP alert"),
                 f"{desc}\nExample URL: {url}\nEvidence: {sample.get('evidence','')}",
-                risk, score, remediation=alert.get("solution", ""), source="OWASP ZAP"
+                risk, remediation=alert.get("solution", ""), source="OWASP ZAP"
             ))
     return out
 
@@ -58,11 +58,15 @@ def parse_trivy_json(raw: bytes):
             if sev not in ("Critical", "High", "Medium", "Low"):
                 sev = "Medium"
             score = vuln.get("CVSS", {})
-            numeric = 0.0
+            numeric = None
             if isinstance(score, dict):
-                for provider in score.values():
-                    if isinstance(provider, dict) and provider.get("V3Score"):
-                        numeric = max(numeric, float(provider["V3Score"]))
+                scores = [
+                    float(provider["V3Score"])
+                    for provider in score.values()
+                    if isinstance(provider, dict) and provider.get("V3Score") is not None
+                ]
+                if scores:
+                    numeric = max(scores)
             out.append(_finding(
                 f"{vuln.get('VulnerabilityID','Vulnerability')} in {vuln.get('PkgName','package')}",
                 f"Target: {target}\nInstalled: {vuln.get('InstalledVersion','?')}\nFixed in: {vuln.get('FixedVersion','Not specified')}\n{vuln.get('Description','')}",
